@@ -107,8 +107,11 @@ def build_part_05(prs) -> list:
     )
     set_notes(
         s1,
-        "Bridge from Part 4: Once the Policy Engine and Policy Administrator issue dynamic access "
-        "decisions, Network Segmentation enforces those boundaries across every campus wire and Wi-Fi link.",
+        """أنا علي محمد عمارة، وهشرح Part 05: Network Segmentation.
+
+الهدف الأساسي للجزء ده هو فرض حدود الصلاحيات جوه شبكة الحرم الجامعي نفسها؛ بحيث نعزل شبكات واي فاي الطلاب، والمعامل الدراسية، وسيرفرات الأبحاث، وأنظمة الـ ERP، وأجهزة الـ Smart IoT عن بعض تماماً.
+
+ده بيخلينا نقدر نفحص كل الترافيك الداخلي (East-West Traffic)، ونحصر نطاق أي اختراق (Blast Radius) في أضيق الحدود بدل ما ينتشر في الجامعة كلها.""",
     )
     slides.append(s1)
 
@@ -151,9 +154,19 @@ def build_part_05(prs) -> list:
     )
     set_notes(
         s2,
-        "Explain why universities need both: VLANs/VRFs provide macro-level separation between "
-        "high-churn student/guest networks and core systems, while micro-segmentation stops lateral "
-        "movement inside a single subnet.",
+        """السلايد دي بتقارن بين التقسيم التقليدي للشبكات (Macro-Segmentation) والتقسيم الدقيق (Micro-Segmentation) من أربع زوايا رئيسية:
+
+• أولاً — الـ Granularity (درجة الدقة):
+التقسيم التقليدي بيقف عند مستوى الـ Subnet أو الـ VLAN لمبنى أو قسم كامل، لكن الـ Micro-Segmentation بينزل لمستوى كل Host أو VM أو Container لوحده.
+
+• ثانياً — الـ Campus Scope (النطاق في الجامعة):
+بدل ما نفصل السكن الجامعي عن المعامل عن الـ ERP ككتل كبيرة، إحنا بنعزل كل سيرفر معمل أو GPU Node للأبحاث بشكل مستقل.
+
+• ثالثاً — الـ East-West Control (التحكم في الحركة الداخلية):
+في الـ VLANs القديمة، الـ ACLs بتكون سطحية وأي جهازين في نفس الـ VLAN بيكلموا بعض بثقة ضمنية؛ إنما في الـ Micro-Segmentation بنطبق Default-Deny L4–L7 Inspection حتى لو الجهازين في نفس الـ Subnet.
+
+• رابعاً — الـ Blast Radius (نطاق الضرر):
+في النظام القديم، اختراق جهاز واحد بيهدد الـ Subnet أو المنطقة كلها، لكن هنا الضرر بيتحصر في جهاز واحد فقط.""",
     )
     slides.append(s2)
 
@@ -316,9 +329,18 @@ def build_part_05(prs) -> list:
     anim3.apply()
     set_notes(
         s3,
-        "Walk through the diagram on click: (1) High-churn dorms, guest Wi-Fi, and IoT sensors sit in "
-        "isolated zones; (2) Every east-west packet must traverse the SDN inspection fabric; "
-        "(3) Only explicitly authorized flows reach Academic Labs, Research Clusters, or Admin/ERP.",
+        """المعمارية دي بتوضح تقسيم شبكة الجامعة لـ Six Explicit Trust Zones (ست مناطق ثقة صريحة):
+
+• على الشمال — المناطق عالية الخطورة والتغيير (High-Churn & IoT Zones):
+  - Student Wi-Fi & Dorms: لأجهزة الطلاب الشخصية (BYOD) ومعزولة عن قلب الشبكة.
+  - Guest Wi-Fi: للزوار وبتطلع إنترنت بس (Internet-only egress) ومالهاش أي وصول داخلي.
+  - Smart IoT & BMS: زي التكييفات الذكية والكاميرات وأجهزة البصمة ومحبوسة جوه Strict VRF.
+
+• على اليمين — الأصول الجامعية المحمية (Protected Campus Assets):
+  - Academic Labs، وResearch Clusters اللي فيها سيرفرات الأبحاث وبيانات المشاريع، وأنظمة Admin & ERP اللي عليها الدرجات والمالية وشؤون الطلاب.
+
+• في النص — الـ SDN & East-West Inspection Fabric:
+  - بيطبق Default-Deny بين كل المناطق، وبيفحص الترافيك في الطبقات L4–L7 بناءً على الهوية وحالة الجهاز، وبيمنع أي مسار مباشر من سكن الطلاب للـ ERP.""",
     )
     slides.append(s3)
 
@@ -356,8 +378,16 @@ def build_part_05(prs) -> list:
     )
     set_notes(
         s4,
-        "Highlight how SDN/VXLAN handles campus-wide fabric agility, host-based agents enforce "
-        "per-workload rules, and SDP hides critical servers from internal port scanning.",
+        """عشان ننفذ التقسيم ده عملياً، بنعتمد على تلات تقنيات أساسية (Segmentation Enablers):
+
+1. SDN & VXLAN Overlays:
+بتفصل التقسيم الأمني المنطقي عن السويتشات الفيزيائية، بحيث يكون فيه Centralized SDN Controller يوزع سياسات العزل على كل مباني الجامعة أوتوماتيك من غير تعقيد تعديل الـ VLANs يدوياً.
+
+2. Host-Based Micro-Segmentation:
+بنطبق قواعد جدار حماية على مستوى الـ Kernel وتقنية eBPF مباشرة على سيرفرات المعامل وقواعد بيانات الـ ERP ونقاط الأبحاث، وده بيخلينا نتحكم في الترافيك حتى لو السيرفرات دي في نفس الـ Subnet.
+
+3. Software-Defined Perimeter (SDP):
+بتخلي تطبيقات الجامعة مخفية تماماً عن أي Unauthorized Scanners؛ كل البورتات بتفضل Dark by default ومبتتفتحش ديناميكياً غير بعد نجاح المصادقة والتصريح.""",
     )
     slides.append(s4)
 
@@ -382,8 +412,14 @@ def build_part_05(prs) -> list:
     )
     set_notes(
         s5,
-        "Walk through this 6-step containment flow on click to demonstrate the core payoff of "
-        "micro-segmentation: assuming breach and shrinking the blast radius to a single host.",
+        """هنا بنشوف سيناريو عملي لإيقاف الحركة الجانبية (Lateral Movement) واحتواء الاختراق في ست خطوات:
+
+1. Endpoint Breach: لابتوب طالب BYOD أو سنسور تكييف ذكي (Smart HVAC) اتصاب بـ Malware.
+2. Lateral Scan: الفيروس بيبدأ يعمل مسح للشبكات المجاورة بيدور على بورتات SMB أو SSH أو سيرفرات الـ ERP.
+3. East-West Drop: الـ Host Firewall والـ SDN Fabric بيوقفوا ويرموا أي محاولات فحص غير مصرح بيها.
+4. Zone Quarantine: بيتم عزل الجهاز المصاب فوراً في Remediation VLAN.
+5. Assets Protected: سيرفرات الأبحاث والـ ERP بتفضل محمية ومحدش يقدر يوصلها.
+6. Blast Radius = 1: النتيجة النهائية إن الحادثة اتحصرت في جهاز واحد بس بدل ما تبقى اختراق للجامعة كلها.""",
     )
     slides.append(s5)
 
@@ -411,9 +447,14 @@ def build_part_05(prs) -> list:
     )
     set_notes(
         s6,
-        "Wrap up Part 5 and bridge cleanly to Part 6 (Remote Resource Access): internal campus "
-        "networks are now segmented, so the next challenge is replacing legacy remote access "
-        "trust with application-level Zero Trust for off-campus users.",
+        """في السلايد دي بنلخص أهم النقاط اللي حققناها في تقسيم الشبكة:
+
+• قسمنا الحرم الجامعي لـ 6 Explicit Zones: السكن، الضيوف، المعامل، الأبحاث، الـ ERP، والـ IoT.
+• طبقنا تفتيش East-West افتراضي بالمنع (Default-Deny) جوه وبين الـ Subnets.
+• استبدلنا الـ Static IP ACLs بتقنيات ديناميكية زي SDN/VXLAN وHost-Based Controls.
+• أخفينا خدمات الأبحاث والـ ERP الحساسة ورا Software-Defined Perimeter.
+
+وبكده قدرنا نلغي الثقة الضمنية جوه أسوار الجامعة (Campus Contained)، مع ضرورة مد نفس حدود الحماية دي للمستخدمين لما يتصلوا عن بعد من بره الجامعة (Off-Campus). شكراً لحضراتكم.""",
     )
     slides.append(s6)
 
