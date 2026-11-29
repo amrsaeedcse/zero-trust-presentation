@@ -1,5 +1,8 @@
 """Part 00 — Shared Deck Intro: Full-Bleed Keynote Cover & 3-Layer Zero Trust Architecture Stack."""
 
+import re
+from typing import Sequence
+
 from pptx.enum.shapes import MSO_SHAPE
 from pptx.enum.text import MSO_ANCHOR, PP_ALIGN
 from pptx.util import Inches, Pt
@@ -21,8 +24,51 @@ from core.theme import (
     add_frosted_card,
     add_textbox,
     rgb,
-    set_notes,
 )
+
+_EN_SPAN_RE = re.compile(r"[A-Za-z0-9][A-Za-z0-9\.\-/%&, ]*[A-Za-z0-9%]|[A-Za-z0-9%]")
+
+
+def _set_rtl_notes(slide, lines: Sequence[str]) -> None:
+    """Write native RTL Egyptian Arabic speaker notes with isolated LTR English runs."""
+    for raw in lines:
+        if "\u0627\u064b" in raw:
+            raise ValueError(f"Invalid Arabic Tanween Fath on Alef in notes: {raw}")
+
+    notes_slide = slide.notes_slide
+    tf = notes_slide.notes_text_frame
+    tf.clear()
+    tf.word_wrap = True
+
+    for idx, raw_line in enumerate(lines):
+        p = tf.paragraphs[0] if idx == 0 else tf.add_paragraph()
+        p.alignment = PP_ALIGN.RIGHT
+        p.space_after = Pt(8)
+        pPr = p._p.get_or_add_pPr()
+        pPr.set("rtl", "1")
+        pPr.set("algn", "r")
+
+        line = "\u200f• " + raw_line.strip()
+        pos = 0
+        for m in _EN_SPAN_RE.finditer(line):
+            if m.start() > pos:
+                r_ar = p.add_run()
+                r_ar.text = line[pos:m.start()]
+                r_ar.font.size = Pt(16)
+                r_ar._r.get_or_add_rPr().set("lang", "ar-EG")
+
+            en_chunk = m.group(0)
+            r_en = p.add_run()
+            r_en.text = f"\u200e{en_chunk}\u200e\u200f"
+            r_en.font.size = Pt(16)
+            r_en._r.get_or_add_rPr().set("lang", "en-US")
+            pos = m.end()
+
+        if pos < len(line):
+            r_tail = p.add_run()
+            r_tail.text = line[pos:]
+            r_tail.font.size = Pt(16)
+            r_tail._r.get_or_add_rPr().set("lang", "ar-EG")
 
 
 def _add_layer_chip(slide, left: float, top: float, num: str, accent_token: str, name: str):
@@ -60,9 +106,13 @@ def build_part_00(prs) -> list:
         badge_text="9-Pillar Campus Zero Trust",
         transition="fade",
     )
-    set_notes(
+    _set_rtl_notes(
         s1,
-        "Opening cover slide for the 9-member Computer Networks presentation on Zero Trust Architecture for University Campus Networks.",
+        [
+            "السلام عليكم، موضوعنا النهارده هو: Zero Trust Architecture for University Campus Networks.",
+            "تخيلوا شبكة جامعة: آلاف أجهزة الطلبة الشخصية (BYOD)، دكاترة وباحثين، ضيوف، ومعامل مشتركة على شبكة واحدة مفتوحة. زمان كنا بنعتمد على Outer Firewall واحد واللي جوه نثق فيه تلقائيًا (Implicit Perimeter Trust) — والافتراض ده انهار تمامًا.",
+            "النهارده هنقدم معمارية متكاملة مبنية على معيار NIST SP 800-207 بتلغي الثقة المبنية على مكان الجهاز، وبتتحقق من كل Session بشكل صريح ومستمر من أول الـ Identity لحد حماية الـ University Data نفسها.",
+        ],
     )
     slides.append(s1)
 
@@ -259,9 +309,14 @@ def build_part_00(prs) -> list:
             else:
                 anim.fade_in(el, trigger="with_previous", duration_ms=260, delay_ms=base_d + 40)
     anim.apply()
-    set_notes(
+    _set_rtl_notes(
         s2,
-        "Overview of all 9 interconnected parts arranged as a three-layer Zero Trust Campus Architecture stack.",
+        [
+            "عشان البرزنتيشن تكون مترابطة زي System واحد مش أجزاء منفصلة، رتبنا الـ 9 Pillars بتوعنا في 3 Architectural Layers بيكمّلوا بعض:",
+            "أول Layer هي Foundation & Identity: هنبدأ بـ Threat Model & Boundaries عشان نفهم ليه الـ Perimeter القديم فشل، وبعدها Identity & Authentication (مين الشخص؟)، وبعدها Device Security Posture (هل جهازه سليم؟).",
+            "تاني Layer هي Policy & Network Fabric: بناخد الهوية وحالة الجهاز ندخلهم على Authorization Policies، ونعزل الشبكة داخليًا بـ Network Segmentation، ونأمّن اللي داخل من بره الجامعة بـ Remote Resource Access (ZTNA).",
+            "تالت Layer هي Telemetry, Ops & Data: بنراقب كل الجلسات لحظيًا بـ Monitoring & Response، ونشوف خطة التطبيق التدريجي والـ KPIs في Adoption & Evaluation، ونختم بالهدف الأساسي لكل ده وهو Data Security & Classification.",
+        ],
     )
     slides.append(s2)
 
